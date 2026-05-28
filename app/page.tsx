@@ -1,13 +1,11 @@
-import { SiteHeader } from "@/components/layout/site-header";
-import { HeroSection } from "@/components/sections/hero-section";
+import { HeroAndStats } from "@/components/sections/hero-and-stats";
+import { Infrastructure } from "@/components/sections/infrastructure";
 
 export default function Home() {
   return (
-    <>
-      <SiteHeader />
-      <main>
-        <HeroSection />
-      </main>
-    </>
+    <main className="bg-[#061b31]">
+      <HeroAndStats />
+      <Infrastructure />
+    </main>
   );
 }
