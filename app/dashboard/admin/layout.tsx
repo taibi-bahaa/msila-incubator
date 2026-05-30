@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   BadgeCheck,
   BarChart3,
+  BookOpenText,
   FolderKanban,
   LogOut,
   Mail,
@@ -32,6 +33,11 @@ const navigation = [
     label: "Email Center",
     href: "/dashboard/admin/email-center",
     icon: Mail,
+  },
+  {
+    label: "Blog Manager",
+    href: "/dashboard/admin/blog",
+    icon: BookOpenText,
   },
   {
     label: "Settings",

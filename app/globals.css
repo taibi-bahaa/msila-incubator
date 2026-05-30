@@ -22,8 +22,171 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+html {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+}
+
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] textarea,
+html[lang="ar"] select {
+  font-family: var(--font-cairo), var(--font-geist-sans), Arial, Helvetica,
+    sans-serif;
+}
+
+html[dir="rtl"] [dir="ltr"] {
+  direction: ltr;
+}
+
+html[data-theme="light"] body[data-surface="public"] {
+  background: #f7fbff;
+  color: #081a2e;
+}
+
+html[data-theme="dark"] body[data-surface="public"] {
+  background: #0a192f;
+  color: #f0f6ff;
+}
+
+html[data-theme="dark"] body[data-surface="public"] main,
+html[data-theme="dark"] body[data-surface="public"] section,
+html[data-theme="light"] body[data-surface="public"] main,
+html[data-theme="light"] body[data-surface="public"] section {
+  background-color: transparent !important;
+}
+
+html[data-theme="light"]
+  body[data-surface="public"]
+  [class*="bg-[#0a192f]"]:not([data-cinematic-layer]),
+html[data-theme="light"]
+  body[data-surface="public"]
+  [class*="bg-[#071426]"]:not([data-cinematic-layer]),
+html[data-theme="light"]
+  body[data-surface="public"]
+  [class*="bg-[#061b31]"]:not([data-cinematic-layer]),
+html[data-theme="light"]
+  body[data-surface="public"]
+  [class*="bg-[#041628]"]:not([data-cinematic-layer]) {
+  background-color: transparent !important;
+}
+
+html[data-theme="dark"] body[data-surface="public"] header {
+  background-color: rgba(10, 25, 47, 0.86) !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] header,
+html[data-theme="light"] body[data-surface="public"] [class*="bg-white/["],
+html[data-theme="light"] body[data-surface="public"] [class*="bg-white["],
+html[data-theme="light"] body[data-surface="public"] article,
+html[data-theme="light"] body[data-surface="public"] [class*="backdrop-blur"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] [class*="from-[#00daf3]"],
+html[data-theme="light"] body[data-surface="public"] [class*="from-[#06b6d4]"],
+html[data-theme="light"] body[data-surface="public"] [class*="from-[#4ce346]"] {
+  background-color: initial !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] [class*="text-white"],
+html[data-theme="light"] body[data-surface="public"] [class*="text-[#e0e3e5]"],
+html[data-theme="light"] body[data-surface="public"] [class*="text-[#d4e3ff]"] {
+  color: #081a2e !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] [class*="text-[#c4c6cf]"] {
+  color: #405268 !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] [class*="border-white/10"] {
+  border-color: rgba(8, 26, 46, 0.12) !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] [class*="shadow-black"] {
+  --tw-shadow-color: rgba(8, 26, 46, 0.14) !important;
+}
+
 ::selection {
   background: rgba(15, 118, 110, 0.22);
+}
+
+.cinematic-background {
+  background:
+    radial-gradient(circle at 78% 14%, rgba(0, 218, 243, 0.14), transparent 34%),
+    radial-gradient(circle at 18% 82%, rgba(76, 227, 70, 0.08), transparent 30%),
+    #0a192f;
+  --cinematic-grid: rgba(156, 240, 255, 0.07);
+  --cinematic-topwash: rgba(0, 218, 243, 0.12);
+  --cinematic-bottomwash: rgba(7, 20, 38, 0.92);
+}
+
+.cinematic-grid {
+  background-image:
+    linear-gradient(var(--cinematic-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cinematic-grid) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.cinematic-topwash {
+  background-image: linear-gradient(
+    to bottom,
+    var(--cinematic-topwash),
+    transparent
+  );
+}
+
+.cinematic-bottomwash {
+  background-image: linear-gradient(
+    to top,
+    var(--cinematic-bottomwash),
+    transparent
+  );
+}
+
+html[data-theme="light"] body[data-surface="public"] .cinematic-background {
+  background:
+    radial-gradient(circle at 78% 14%, rgba(6, 182, 212, 0.15), transparent 32%),
+    radial-gradient(circle at 18% 82%, rgba(76, 227, 70, 0.13), transparent 28%),
+    #f7fbff !important;
+  --cinematic-grid: rgba(8, 26, 46, 0.08);
+  --cinematic-topwash: rgba(6, 182, 212, 0.12);
+  --cinematic-bottomwash: rgba(8, 26, 46, 0.14);
+}
+
+html[data-theme="light"] body[data-surface="public"] .cinematic-background svg {
+  opacity: 0.34;
+  filter: drop-shadow(0 18px 60px rgba(6, 182, 212, 0.12));
+}
+
+html[data-theme="dark"] body[data-surface="public"] .cinematic-background svg {
+  opacity: 0.48;
+  filter: drop-shadow(0 24px 80px rgba(0, 218, 243, 0.16));
+}
+
+html[data-theme="dark"] body[data-surface="public"] .preference-fallback-hint {
+  background-color: rgba(6, 27, 49, 0.92) !important;
+  color: #d7f9ff !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] .force-dark-card {
+  background-color: rgba(6, 27, 49, 0.78) !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] .force-dark-card p:first-child {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] body[data-surface="public"] .force-dark-card p:last-child {
+  color: #c4c6cf !important;
 }
 
 .glass-panel {

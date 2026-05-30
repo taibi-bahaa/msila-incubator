@@ -18,12 +18,13 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-type SupportStep = "topics" | "faq" | "ticket" | "chat";
+type SupportStep = "topics" | "faq" | "assistant" | "ticket" | "chat";
 
 type SupportTopic = {
   id: string;
   label: string;
   icon: typeof GraduationCap;
+  prompt: string;
   faqs: {
     question: string;
     answer: string;
@@ -38,11 +39,18 @@ type TicketMessage = {
   created_at?: string | null;
 };
 
+type AiMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
+
 const supportTopics: SupportTopic[] = [
   {
     id: "decree-1275",
     label: "Decree 1275",
     icon: GraduationCap,
+    prompt: "Ask about Decree 1275, thesis startup projects, or patents",
     faqs: [
       {
         question: "Can my final thesis become a startup project?",
@@ -50,14 +58,14 @@ const supportTopics: SupportTopic[] = [
           "Yes. Under Ministerial Decree 1275, eligible students can replace the traditional thesis path with a startup or patent-backed graduation project.",
       },
       {
-        question: "Where do I submit my project?",
+        question: "How strong is the program at M'sila?",
         answer:
-          "Use the Submit Project application page, upload your Student ID and verification selfie, then wait for administrator KYC approval.",
+          "The official incubator data lists 287 Decree 1275 projects and 548 enrolled students across faculties and institutes.",
       },
       {
-        question: "What happens after approval?",
+        question: "Where do I submit my project?",
         answer:
-          "Your project moves to professor mentorship, then a pitch panel can be scheduled for jury review and incubation readiness.",
+          "Use the Apply Now page, create your account, upload your Student ID and verification selfie, then wait for administrator KYC approval.",
       },
     ],
   },
@@ -65,21 +73,22 @@ const supportTopics: SupportTopic[] = [
     id: "facilities",
     label: "Incubator Facilities",
     icon: Building2,
+    prompt: "Ask about BISpace, FabLab, BioLab, or QR lab access",
     faqs: [
       {
-        question: "Can I access the FabLab as a student founder?",
+        question: "What is BISpace?",
         answer:
-          "Approved BISpace students can request FabLab access from their dashboard and generate a temporary QR entry pass.",
+          "BISpace is the incubator's expanded two-story, 1,000sqm space for coworking, mentorship, prototyping, and pitch preparation.",
       },
       {
         question: "What facilities are available?",
         answer:
-          "The incubator supports co-working, manufacturing prototyping, 3D printing workflows, and Biological Innovations Lab research coordination.",
+          "The incubator supports coworking, manufacturing prototyping, 3D printing workflows, and Biological Innovations Lab research coordination.",
       },
       {
-        question: "Do I need supervision for lab work?",
+        question: "Can I access the FabLab as a student founder?",
         answer:
-          "Specialized equipment access may require professor or lab manager validation, especially for BioLab and advanced prototyping sessions.",
+          "Approved BISpace students can request FabLab access from their dashboard and generate a temporary QR entry pass.",
       },
     ],
   },
@@ -87,21 +96,22 @@ const supportTopics: SupportTopic[] = [
     id: "funding-mentorship",
     label: "Funding & Mentorship",
     icon: HandCoins,
+    prompt: "Ask about mentors, startup.dz labels, funding, or training",
     faqs: [
       {
-        question: "Does the incubator provide funding?",
+        question: "Does the incubator help with patents?",
         answer:
-          "BISpace helps teams prepare for university programs, grant opportunities, and external partner funding, depending on project maturity.",
+          "Yes. The incubator coordinates with INAPI to protect student and researcher innovations through patent filing support.",
       },
       {
-        question: "How is a mentor assigned?",
+        question: "How do startup labels work?",
         answer:
-          "After KYC approval, professors review approved projects and schedule pitch panels or mentorship actions based on the startup domain.",
+          "BISpace guides eligible teams through startup.dz registration and innovative project labelling so they can prepare for national startup support pathways.",
       },
       {
         question: "Can my team join training programs?",
         answer:
-          "Yes. Programs and training sessions are designed around business modeling, pitching, IP readiness, and prototype development.",
+          "Yes. The incubation program includes more than 85 hours across business modeling, pitching, digital marketing, funding readiness, legal setup, AI, and biology tracks.",
       },
     ],
   },
@@ -109,6 +119,7 @@ const supportTopics: SupportTopic[] = [
     id: "technical-issue",
     label: "Technical Issue",
     icon: Headphones,
+    prompt: "Ask about login, upload, dashboard, or account problems",
     faqs: [
       {
         question: "I cannot sign in to BISpace. What should I check?",
@@ -128,6 +139,37 @@ const supportTopics: SupportTopic[] = [
     ],
   },
 ];
+
+const SUPPORT_TIME_ZONE = "Africa/Algiers";
+
+function getSupportWindowStatus() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: SUPPORT_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = Number(
+    parts.find((part) => part.type === "minute")?.value ?? 0,
+  );
+  const isOpen = hour >= 8 && hour < 16;
+  const currentTime = `${String(hour).padStart(2, "0")}:${String(
+    minute,
+  ).padStart(2, "0")}`;
+
+  return {
+    isOpen,
+    currentTime,
+    label: isOpen
+      ? `Live support is open now (${currentTime}, Algeria time)`
+      : `Live support is closed (${currentTime}, Algeria time)`,
+    detail: isOpen
+      ? "Admins are available from 08:00 to 16:00. You can open a live ticket now."
+      : "Admins answer live tickets from 08:00 to 16:00. The AI assistant and FAQs remain available anytime.",
+  };
+}
 
 function getPayloadRecord(payload: unknown) {
   return (payload as { new?: Record<string, unknown> }).new;
@@ -157,8 +199,19 @@ export function AiChatWidget() {
   const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TicketMessage[]>([]);
   const [messageInput, setMessageInput] = useState("");
+  const [aiMessages, setAiMessages] = useState<AiMessage[]>([
+    {
+      id: "assistant-welcome",
+      role: "assistant",
+      content:
+        "Hello! I am the BISpace AI Assistant. Ask me about Decree 1275, patents, facilities, applications, training, or incubator statistics.",
+    },
+  ]);
+  const [aiInput, setAiInput] = useState("");
   const [isCreatingTicket, setIsCreatingTicket] = useState(false);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [supportWindow, setSupportWindow] = useState(getSupportWindowStatus);
 
   const supabase = useMemo(() => createClient(), []);
   const isDashboardRoute = useMemo(
@@ -221,6 +274,14 @@ export function AiChatWidget() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setSupportWindow(getSupportWindowStatus());
+    }, 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   if (isDashboardRoute) {
     return null;
   }
@@ -230,6 +291,23 @@ export function AiChatWidget() {
     setStep("faq");
   }
 
+  function askSuggestedQuestion(question: string) {
+    setAiInput(question);
+    setStep("assistant");
+  }
+
+  function requestLiveTicket() {
+    if (!supportWindow.isOpen) {
+      toast.error("Live support is closed", {
+        description:
+          "Admins answer live tickets from 08:00 to 16:00 Algeria time. You can still use the AI assistant and FAQ topics.",
+      });
+      return;
+    }
+
+    setStep("ticket");
+  }
+
   function resetSupportFlow() {
     setStep("topics");
     setSelectedTopic(null);
@@ -237,6 +315,76 @@ export function AiChatWidget() {
     setActiveTicketId(null);
     setMessages([]);
     setMessageInput("");
+    setAiInput("");
+  }
+
+  async function sendAiMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedMessage = aiInput.trim();
+
+    if (!trimmedMessage || isAiLoading) {
+      return;
+    }
+
+    const userMessage: AiMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: trimmedMessage,
+    };
+
+    setStep("assistant");
+    setAiMessages((currentMessages) => [...currentMessages, userMessage]);
+    setAiInput("");
+    setIsAiLoading(true);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message: trimmedMessage }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as {
+        message?: string;
+        error?: string;
+      } | null;
+
+      if (!response.ok) {
+        throw new Error(payload?.error ?? "The assistant could not answer.");
+      }
+
+      setAiMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content:
+            payload?.message ??
+            "I can help with Decree 1275, BISpace facilities, patents, and applications.",
+        },
+      ]);
+    } catch (error) {
+      toast.error("AI assistant unavailable", {
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please try again or open a support ticket.",
+      });
+      setAiMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content:
+            "I could not reach the assistant endpoint right now. You can still use the topic FAQs or open a live admin ticket.",
+        },
+      ]);
+    } finally {
+      setIsAiLoading(false);
+    }
   }
 
   async function createSupportTicket(event: FormEvent<HTMLFormElement>) {
@@ -250,6 +398,14 @@ export function AiChatWidget() {
       return;
     }
 
+    if (!supportWindow.isOpen) {
+      toast.error("Live support is closed", {
+        description:
+          "Please return between 08:00 and 16:00 Algeria time to open a live admin ticket.",
+      });
+      return;
+    }
+
     if (!trimmedName) {
       toast.error("Name required", {
         description: "Please enter your name before opening a live ticket.",
@@ -260,7 +416,7 @@ export function AiChatWidget() {
     setIsCreatingTicket(true);
 
     try {
-      let insertResult = await supabase
+      const insertResult = await supabase
         .from("support_tickets")
         .insert({
           visitor_name: trimmedName,
@@ -270,21 +426,14 @@ export function AiChatWidget() {
         .single();
 
       if (insertResult.error) {
-        insertResult = await supabase
-          .from("support_tickets")
-          .insert({
-            visitor_name: trimmedName,
-            selected_topic: selectedTopic.label,
-          })
-          .select("id")
-          .single();
-      }
-
-      if (insertResult.error) {
         throw new Error(insertResult.error.message);
       }
 
       const ticketId = String(insertResult.data?.id);
+
+      if (!ticketId || ticketId === "undefined") {
+        throw new Error("Supabase did not return a support ticket id.");
+      }
 
       setActiveTicketId(ticketId);
       setMessages([
@@ -382,6 +531,11 @@ export function AiChatWidget() {
                   <button
                     type="button"
                     onClick={() => {
+                      if (step === "assistant") {
+                        setStep("topics");
+                        return;
+                      }
+
                       if (step === "chat") {
                         setStep("ticket");
                         return;
@@ -442,8 +596,29 @@ export function AiChatWidget() {
                         Welcome to BISpace Support. What do you need help with?
                       </h3>
                       <p className="mt-2 text-sm leading-6 text-[#c4c6cf]">
-                        Start with a topic. If the FAQs do not solve it, we can
-                        open a live admin ticket.
+                        Start with a topic, ask the AI directly, or open a live
+                        admin ticket during center hours.
+                      </p>
+                    </div>
+
+                    <div
+                      className={`mt-4 rounded-2xl border p-4 ${
+                        supportWindow.isOpen
+                          ? "border-[#4ce346]/25 bg-[#002501]/24"
+                          : "border-amber-300/25 bg-amber-300/10"
+                      }`}
+                    >
+                      <p
+                        className={`text-xs font-black uppercase tracking-[0.14em] ${
+                          supportWindow.isOpen
+                            ? "text-[#4ce346]"
+                            : "text-amber-200"
+                        }`}
+                      >
+                        {supportWindow.label}
+                      </p>
+                      <p className="mt-2 text-xs leading-5 text-[#c4c6cf]">
+                        {supportWindow.detail}
                       </p>
                     </div>
 
@@ -466,6 +641,142 @@ export function AiChatWidget() {
                         );
                       })}
                     </div>
+
+                    <form
+                      onSubmit={sendAiMessage}
+                      className="mt-5 rounded-2xl border border-[#9cf0ff]/20 bg-[#041628]/75 p-4"
+                    >
+                      <label className="block">
+                        <span className="mb-2 block text-sm font-black text-white">
+                          Ask BISpace AI
+                        </span>
+                        <span className="mb-3 block text-xs leading-5 text-[#c4c6cf]">
+                          Get an instant answer first. You can still talk to an
+                          admin from any FAQ topic.
+                        </span>
+                        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0a243d]/90 p-2 focus-within:border-[#00daf3]/70 focus-within:ring-4 focus-within:ring-[#00daf3]/10">
+                          <input
+                            value={aiInput}
+                            onChange={(event) => setAiInput(event.target.value)}
+                            placeholder="Ask about Decree 1275..."
+                            className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#c4c6cf]/55"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isAiLoading || !aiInput.trim()}
+                            className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#00daf3] to-[#4ce346] text-[#001f24] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Ask BISpace AI"
+                          >
+                            {isAiLoading ? (
+                              <Loader2
+                                className="animate-spin"
+                                size={17}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Send size={17} aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      </label>
+                    </form>
+                  </motion.div>
+                ) : null}
+
+                {step === "assistant" ? (
+                  <motion.div
+                    key="assistant"
+                    initial={{ opacity: 0, x: 18 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -18 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    className="flex h-full flex-col"
+                  >
+                    <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+                      {aiMessages.map((message) => (
+                        <motion.div
+                          key={message.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, ease: "easeOut" }}
+                          className={`flex ${
+                            message.role === "user"
+                              ? "justify-end"
+                              : "justify-start"
+                          }`}
+                        >
+                          <div
+                            className={`max-w-[84%] rounded-2xl px-4 py-3 text-sm leading-6 ${
+                              message.role === "user"
+                                ? "bg-gradient-to-r from-[#00daf3] to-[#9cf0ff] font-semibold text-[#001f24]"
+                                : "border border-white/10 bg-white/[0.06] text-[#e0e3e5]"
+                            }`}
+                          >
+                            {message.content}
+                          </div>
+                        </motion.div>
+                      ))}
+                      {isAiLoading ? (
+                        <div className="flex justify-start">
+                          <div className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm font-bold text-[#c4c6cf]">
+                            <Loader2
+                              className="animate-spin text-[#9cf0ff]"
+                              size={16}
+                              aria-hidden="true"
+                            />
+                            Thinking...
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+                        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#4ce346]">
+                          Suggested topics
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {supportTopics.map((topic) => (
+                            <button
+                              key={topic.id}
+                              type="button"
+                              onClick={() => selectTopic(topic)}
+                              className="rounded-full border border-[#9cf0ff]/25 px-3 py-2 text-xs font-black text-[#9cf0ff] transition hover:bg-[#00daf3]/10"
+                            >
+                              {topic.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={sendAiMessage}
+                      className="border-t border-white/10 bg-[#041628]/80 p-4"
+                    >
+                      <div className="flex items-center gap-3 rounded-full border border-white/10 bg-[#0a243d]/90 p-2 focus-within:border-[#00daf3]/70 focus-within:ring-4 focus-within:ring-[#00daf3]/10">
+                        <input
+                          value={aiInput}
+                          onChange={(event) => setAiInput(event.target.value)}
+                          placeholder="Ask another question..."
+                          className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#c4c6cf]/55"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isAiLoading || !aiInput.trim()}
+                          className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#00daf3] to-[#4ce346] text-[#001f24] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+                          aria-label="Send AI message"
+                        >
+                          {isAiLoading ? (
+                            <Loader2
+                              className="animate-spin"
+                              size={17}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Send size={17} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </form>
                   </motion.div>
                 ) : null}
 
@@ -499,17 +810,37 @@ export function AiChatWidget() {
                           <p className="mt-2 text-sm leading-6 text-[#c4c6cf]">
                             {faq.answer}
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => askSuggestedQuestion(faq.question)}
+                            className="mt-3 text-xs font-black text-[#9cf0ff] transition hover:text-[#4ce346]"
+                          >
+                            Ask AI about this
+                          </button>
                         </article>
                       ))}
                     </div>
 
                     <div className="border-t border-white/10 bg-[#041628]/80 p-4">
+                      <p
+                        className={`mb-3 text-xs font-bold ${
+                          supportWindow.isOpen
+                            ? "text-[#4ce346]"
+                            : "text-amber-200"
+                        }`}
+                      >
+                        {supportWindow.label}. Admin live chat hours: 08:00 -
+                        16:00.
+                      </p>
                       <button
                         type="button"
-                        onClick={() => setStep("ticket")}
-                        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#00daf3] to-[#4ce346] px-5 text-sm font-black text-[#001f24] shadow-[0_0_24px_rgba(0,218,243,0.2)] transition hover:scale-[1.01]"
+                        onClick={requestLiveTicket}
+                        disabled={!supportWindow.isOpen}
+                        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#00daf3] to-[#4ce346] px-5 text-sm font-black text-[#001f24] shadow-[0_0_24px_rgba(0,218,243,0.2)] transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:grayscale disabled:opacity-55"
                       >
-                        I still need help (Talk to Admin)
+                        {supportWindow.isOpen
+                          ? "I still need help (Talk to Admin)"
+                          : "Live Support Opens at 08:00"}
                       </button>
                     </div>
                   </motion.div>
@@ -539,6 +870,17 @@ export function AiChatWidget() {
                         . Enter your name so the BISpace team can identify the
                         request.
                       </p>
+                      <div
+                        className={`mt-4 rounded-xl border p-3 ${
+                          supportWindow.isOpen
+                            ? "border-[#4ce346]/25 bg-[#002501]/24"
+                            : "border-amber-300/25 bg-amber-300/10"
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-[#c4c6cf]">
+                          {supportWindow.detail}
+                        </p>
+                      </div>
                     </div>
 
                     <form onSubmit={createSupportTicket} className="mt-5">
@@ -558,7 +900,7 @@ export function AiChatWidget() {
                       </label>
                       <button
                         type="submit"
-                        disabled={isCreatingTicket}
+                        disabled={isCreatingTicket || !supportWindow.isOpen}
                         className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00daf3] to-[#4ce346] px-5 text-sm font-black text-[#001f24] transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {isCreatingTicket ? (
@@ -572,7 +914,9 @@ export function AiChatWidget() {
                         )}
                         {isCreatingTicket
                           ? "Creating Ticket"
-                          : "Start Live Support"}
+                          : supportWindow.isOpen
+                            ? "Start Live Support"
+                            : "Live Support Closed"}
                       </button>
                     </form>
                   </motion.div>

@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import {
   CalendarDays,
   FlaskConical,
+  Handshake,
   LayoutDashboard,
   LogOut,
+  Menu,
   QrCode,
   Rocket,
   UserRound,
@@ -31,6 +33,11 @@ const navigation = [
     label: "Lab Access (QR)",
     href: "/dashboard/student/lab-access",
     icon: QrCode,
+  },
+  {
+    label: "Students Market",
+    href: "/dashboard/student/market",
+    icon: Handshake,
   },
   {
     label: "Student Profile",
@@ -163,6 +170,37 @@ export default async function StudentDashboardLayout({
               </form>
             </div>
           </div>
+
+          <details className="group mt-4 lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/[0.055] px-4 text-sm font-black text-[#d4e3ff] transition hover:border-[#9cf0ff]/35">
+              <span className="inline-flex items-center gap-2">
+                <Menu size={17} className="text-[#9cf0ff]" aria-hidden="true" />
+                Portal Menu
+              </span>
+              <span className="text-xs uppercase tracking-wider text-[#9cf0ff] group-open:hidden">
+                Open
+              </span>
+              <span className="hidden text-xs uppercase tracking-wider text-[#9cf0ff] group-open:inline">
+                Close
+              </span>
+            </summary>
+            <nav className="mt-3 grid gap-2 rounded-2xl border border-white/10 bg-[#041628]/95 p-3">
+              {navigation.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-[#c4c6cf] transition hover:bg-white/[0.055] hover:text-[#9cf0ff]"
+                  >
+                    <Icon size={17} className="text-[#9cf0ff]" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </details>
         </header>
 
         <div className="px-5 py-8 sm:px-8 lg:px-10">{children}</div>

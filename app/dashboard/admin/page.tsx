@@ -38,6 +38,7 @@ type SupportTicket = {
   id: string;
   visitor_name: string | null;
   topic: string | null;
+  status?: string | null;
   created_at: string | null;
 };
 
@@ -87,6 +88,18 @@ function normalizeTickets(rows: unknown[] | null): SupportTicket[] {
       created_at: ticket.created_at ?? null,
     };
   });
+}
+
+function normalizeTicketRecord(record: Record<string, unknown>): SupportTicket {
+  return {
+    id: String(record.id ?? crypto.randomUUID()),
+    visitor_name:
+      typeof record.visitor_name === "string" ? record.visitor_name : null,
+    topic: typeof record.topic === "string" ? record.topic : null,
+    status: typeof record.status === "string" ? record.status : null,
+    created_at:
+      typeof record.created_at === "string" ? record.created_at : null,
+  };
 }
 
 function normalizeTicketMessage(record: Record<string, unknown>): TicketMessage {
@@ -211,6 +224,84 @@ export default function AdminDashboardPage() {
       isMounted = false;
     };
   }, [supabase]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-open-support-tickets")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "support_tickets",
+        },
+        (payload) => {
+          const record = getPayloadRecord(payload);
+
+          if (!record) {
+            return;
+          }
+
+          const incomingTicket = normalizeTicketRecord(record);
+
+          if (incomingTicket.status && incomingTicket.status !== "open") {
+            return;
+          }
+
+          setOpenTickets((currentTickets) => {
+            if (
+              currentTickets.some((ticket) => ticket.id === incomingTicket.id)
+            ) {
+              return currentTickets;
+            }
+
+            return [incomingTicket, ...currentTickets];
+          });
+          toast.success("New support ticket", {
+            description: `${incomingTicket.visitor_name ?? "A visitor"} opened a ${incomingTicket.topic ?? "support"} ticket.`,
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "support_tickets",
+        },
+        (payload) => {
+          const record = getPayloadRecord(payload);
+
+          if (!record) {
+            return;
+          }
+
+          const updatedTicket = normalizeTicketRecord(record);
+
+          if (updatedTicket.status !== "open") {
+            setOpenTickets((currentTickets) =>
+              currentTickets.filter((ticket) => ticket.id !== updatedTicket.id),
+            );
+
+            if (selectedTicket?.id === updatedTicket.id) {
+              setSelectedTicket(null);
+              setTicketMessages([]);
+            }
+          }
+        },
+      )
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR") {
+          toast.error("Support ticket feed interrupted", {
+            description: "Refresh the dashboard if new tickets do not appear.",
+          });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [selectedTicket?.id, supabase]);
 
   useEffect(() => {
     if (!selectedTicket) {

@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Cairo, Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { CinematicBackground } from "@/components/layout/cinematic-background";
 import { SiteHeader } from "@/components/layout/site-header";
+import { DevServiceWorkerReset } from "@/components/pwa/dev-service-worker-reset";
+import { SitePreferencesProvider } from "@/components/preferences/site-preferences-provider";
 import { AiChatWidget } from "@/components/ui/ai-chat-widget";
 import "./globals.css";
 
@@ -13,6 +16,11 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const cairo = Cairo({
+  variable: "--font-cairo",
+  subsets: ["arabic", "latin"],
 });
 
 export const metadata: Metadata = {
@@ -61,13 +69,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${cairo.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <Toaster theme="dark" richColors />
-        <SiteHeader />
-        {children}
-        <AiChatWidget />
+      <body className="min-h-full flex flex-col bg-[#0a192f]">
+        <SitePreferencesProvider>
+          <Toaster theme="dark" richColors />
+          <DevServiceWorkerReset />
+          <CinematicBackground />
+          <SiteHeader />
+          <div className="relative z-10 flex flex-1 flex-col">{children}</div>
+          <AiChatWidget />
+        </SitePreferencesProvider>
       </body>
     </html>
   );

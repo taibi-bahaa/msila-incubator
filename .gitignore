@@ -28,6 +28,7 @@
 # misc
 .DS_Store
 *.pem
+.codex-screenshots/
 
 # debug
 npm-debug.log*
@@ -46,3 +47,5 @@ next-dev*.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel

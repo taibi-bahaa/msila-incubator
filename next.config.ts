@@ -45,6 +45,8 @@ const withPWA = withPWAInit({
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ["127.0.0.1:3001", "localhost:3001"],
+  turbopack: {},
   images: {
     remotePatterns: [
       {

@@ -8,6 +8,11 @@ export type AccountRecord = {
   full_name: string | null;
   role: string | null;
   avatar_url: string | null;
+  phone?: string | null;
+  alternate_email?: string | null;
+  linkedin_url?: string | null;
+  website_url?: string | null;
+  bio?: string | null;
 };
 
 const roleTabs = [
@@ -184,18 +189,51 @@ export function AccountsTabs({
                     >
                       Account ID: {account.id}
                     </p>
+                    {account.bio ? (
+                      <p
+                        className={`mt-3 line-clamp-3 text-sm leading-6 ${
+                          consoleMode ? "text-[#9fb7bd]" : "text-[#c4c6cf]"
+                        }`}
+                      >
+                        {account.bio}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
-                <p
-                  className={`mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-black uppercase tracking-wider ${
-                    consoleMode
-                      ? "border-[#4ce346]/25 bg-[#002501]/35 text-[#4ce346]"
-                      : "border-[#4ce346]/25 bg-[#002501]/35 text-[#4ce346]"
-                  }`}
-                >
-                  <BadgeCheck size={14} aria-hidden="true" />
-                  Profile row active
-                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <p
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-black uppercase tracking-wider ${
+                      consoleMode
+                        ? "border-[#4ce346]/25 bg-[#002501]/35 text-[#4ce346]"
+                        : "border-[#4ce346]/25 bg-[#002501]/35 text-[#4ce346]"
+                    }`}
+                  >
+                    <BadgeCheck size={14} aria-hidden="true" />
+                    Profile row active
+                  </p>
+                  {account.alternate_email ? (
+                    <p
+                      className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
+                        consoleMode
+                          ? "border-[#9cf0ff]/15 text-[#9fb7bd]"
+                          : "border-white/10 text-[#c4c6cf]"
+                      }`}
+                    >
+                      {account.alternate_email}
+                    </p>
+                  ) : null}
+                  {account.phone ? (
+                    <p
+                      className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
+                        consoleMode
+                          ? "border-[#9cf0ff]/15 text-[#9fb7bd]"
+                          : "border-white/10 text-[#c4c6cf]"
+                      }`}
+                    >
+                      {account.phone}
+                    </p>
+                  ) : null}
+                </div>
               </article>
             );
           })

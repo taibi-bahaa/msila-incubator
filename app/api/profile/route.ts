@@ -64,10 +64,15 @@ export async function PATCH(request: Request) {
     },
   });
 
-  if (fullName) {
+  const profileUpdates = {
+    ...(fullName ? { full_name: fullName } : {}),
+    ...metadata,
+  };
+
+  if (Object.keys(profileUpdates).length > 0) {
     const { error: profileError } = await adminSupabase
       .from("profiles")
-      .update({ full_name: fullName })
+      .update(profileUpdates)
       .eq("id", user.id);
 
     if (profileError) {

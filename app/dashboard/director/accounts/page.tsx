@@ -22,6 +22,11 @@ function normalizeAccounts(rows: unknown[] | null): AccountRecord[] {
       full_name: account.full_name ?? null,
       role: account.role ?? null,
       avatar_url: account.avatar_url ?? null,
+      phone: account.phone ?? null,
+      alternate_email: account.alternate_email ?? null,
+      linkedin_url: account.linkedin_url ?? null,
+      website_url: account.website_url ?? null,
+      bio: account.bio ?? null,
     };
   });
 }
@@ -48,7 +53,9 @@ export default async function DirectorAccountsPage() {
 
   const { data: accounts } = await supabase
     .from("profiles")
-    .select("id, full_name, role")
+    .select(
+      "id, full_name, role, avatar_url, phone, alternate_email, linkedin_url, website_url, bio",
+    )
     .order("role", { ascending: true });
 
   return (
