@@ -62,7 +62,10 @@ export function StaffManagementPanel() {
         body: JSON.stringify({ email, role }),
       });
 
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        temporaryPassword?: string;
+      };
 
       if (!response.ok) {
         throw new Error(data.error ?? "Unable to create staff account.");
@@ -71,7 +74,9 @@ export function StaffManagementPanel() {
       setEmailAddress("");
       setRole("Admin");
       toast.success("Staff Account Created!", {
-        description: "Temporary password: TemporaryPassword123!",
+        description: data.temporaryPassword
+          ? `Temporary password: ${data.temporaryPassword}`
+          : "Ask the staff member to reset their password on first login.",
       });
     } catch (error) {
       toast.error("Staff invitation failed", {

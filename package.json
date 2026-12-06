@@ -1,12 +1,19 @@
 {
   "name": "msila-incubator",
   "version": "0.1.0",
-  "private": true,
+  "description": "BISpace — Full-stack digital ecosystem prototype for the University of M'sila Business Incubator (Next.js 16, React 19, Tailwind CSS v4, Supabase, PWA, and Figma design export).",
+  "license": "MIT",
+  "author": "Bahaa Taibi",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/taibi-bahaa/msila-incubator.git"
+  },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@apollo/client": "^4.2.0",

@@ -1,9 +1,13 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 
-const TEMPORARY_PASSWORD = "TemporaryPassword123!";
 const allowedRoles = new Set(["admin", "professor"]);
+
+function generateTemporaryPassword() {
+  return randomBytes(12).toString("base64url");
+}
 
 type InvitePayload = {
   email?: unknown;
@@ -92,10 +96,12 @@ export async function POST(request: Request) {
     },
   });
 
+  const temporaryPassword = generateTemporaryPassword();
+
   const { data: createdUserData, error: createUserError } =
     await adminSupabase.auth.admin.createUser({
       email,
-      password: TEMPORARY_PASSWORD,
+      password: temporaryPassword,
       email_confirm: true,
     });
 
@@ -138,5 +144,6 @@ export async function POST(request: Request) {
     userId: createdUserData.user.id,
     email,
     role,
+    temporaryPassword,
   });
 }
